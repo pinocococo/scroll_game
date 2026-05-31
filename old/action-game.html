@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>シンプルアクションゲーム</title>
+    <style>
+        canvas {
+            border: 2px solid black;
+            background: #f0f0f0;
+        }
+        #game-info {
+            font-family: Arial, sans-serif;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-info">
+        HP: <span id="hp">9</span> / 9 | 
+        継続: <span id="continues">9</span> 回残り |
+        スコア: <span id="score">0</span>
+    </div>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div>
+        <p>操作方法:</p>
+        <ul>
+            <li>ゲーム開始/コンティニュー: スペースキー</li>
+            <li>右に進む: L</li>
+            <li>左に戻る: O</li>
+            <li>走る: K (L/Oと同時押し)</li>
+            <li>ジャンプ: T</li>
+            <li>攻撃: H</li>
+        </ul>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // キャラクター画像（Base64エンコードされた画像を使用）
+        const playerImage = new Image();
+        playerImage.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAOxAAADsQBlSsOGwAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAYYSURBVGiB7ZlrbFRVFIW/fe+daadD21H6gk6BtkClLVJKQBCQKKIYNGqiCSj+UBONwQ6J0fhIDIniBImJwQQjJIqJJmqIkQSNGFQE4wulQFvKs31Qh5eFlkJn2k5n5t6zfczQeadQigl7/bnnnn3O2mvvs8/eF6ZsypYqs9kQPJum+pMw30eaF4NjBjgNSbSCVAIRCtBtQZ8VrB1g7QS1G6wdIM2CaANbpyBaQeoRqU8QeicE2hXCB0BqBn8bWFslCLSBaHcjcMwguPtB7gOpG6w9IO0VotWJtAUQ3VakAQvCqNKQp4O1A2QEYjgA0gCjD4HtbJiqIV4l6Ug8PjJJkJqARkSoD0QU40tCaAM1HnSARxcCpyBaQUoQxCiIKaD2gzQCjpkgH4JgB5KCZt9Q/k2xjvgkYg+AtBn0GkQo47uTlLtE0AbiA2AeBxj8QLIYonFUleBvF+STYIiAMkBNVHkSQY0oBamDJQGQegTBWVGj4GgH0SaQh0BEcQBAp0AcBXkAJGVq5YHRkZCbEbgO8K8GEJh+TpBPgd6NwEGwXwQnWuCH2AgQJqQSEPZkRUJ2A5KYUlwxAMYgEEaQ+yckH5hgAlKLEcgH0QsoBuYI5Eu2Uw4AWiMABF4TSAHZF0jKOAEpRTQMINALRGsIJzpETN4HaT0QWJZIbmAARIWOLuRgZwAVkL0gKsCUMoN0aKICu5HBcgmACMJ7iFNz2ij4kRkxEZBjyK8DPo2OwKYwEp/7LBLuGf9TqVwPsVdIdtTxdgD2lFNQmAdAsIeLXLrQzpbXDKxICLBp1Xle21yOw6aCZsWZ9UNsLvmIrFANdmkQS8JW9AiBr30dqPRvIMUyBnIb2GRQQohYwOEFxwIQEiADEYYRBIBTLZ3kZzq5NJJOJKZktdB8KMDSBVbcpgjlN0yEjOVkJTlxSrDr7CqKErvZ27EIv07P0ZFkzOPJCcqLILrAOmB8xRXnYGgPmC+AHA10g9YEqhfRqYJuMgJAWgYYLxIGoBZMAKK9P2rWYc7xw5I0ECGQz4EQAykGwnEQR0FEQWgDdcCEPhTZwQMjmY6IxvXMrJ8CWDgvlcK8ZG7e7udu9yDtXX5mZ3pImWZl1/EuPqvqYduhTi629ePzmDCGFVJSnPgDKtGYEZPFjNtu5IbPRV//KHGpQWZl+/AEjNzTjXCjd4xwOEbUasThtLBgfhIt7SEGfDquXBtkWmYcUliFptZAj5n0dI1+o5m/Okd4flM7KDYqPwTvw1TrD/Hq80HO1FRyXzKL0sxEvqto455R5ERNPUcb68jNyEWR4giEBhgORtCGJGwWFZ/XQsBqwB+JIRokEEZiWBB0CsGwivG/dR0JH15kSpCLGgiNRYjEFELhKIqiYNApRMIxYjEFfTyEgQFI9qEb1aPGVOzG8YUQTmD0ZZVodIx4BKpOwWnSY9ArxK0GYADRN4zQ5QB9LAFZkoZgGKEPBSGmQ5EsKHE6kFWM2gixqAVU2YxYCVJxR2nBTYx6BZwSguRuEMH0HT+3GliSb2D5IgdDg35+6daz7RMrOyoSWZF1jgFk7onDeLvqMqaDFmpuOKlYYGTbB4vQ6QVSPDW3vOPg1JVeSk9XcrYxwJY3DXSNSCzPT+X2rVFUOUZ6mpOOHh/3Xhvl+zMDOKwxFuTrGPC5ON00xOq7BVRfC/DNyQQWFupZVRzBHxCobQ7x4ZE0onoFXTw4nTLbDnbTN2wkHDFz6ZaRXYc7Wb8sCYvBwLmrXipa/ZS4e6hq1vFD5QA73kjHIYf4pa6P0oUu0CnExhR+rvPiSNBTXmXj1FWVr44l8GJpP/2BMCfrhlGQOdMQz7YP4jm6P52BYYWeIROJ8QbKKgcZ9MU42zhKqFemttlHVnoSkZAebwD6vSoRWUZRBD6/gs8vEFUVQuEoNqsPp9OFrEoEQwoOu4rDEWXBDD0bV6Vh1ql8/fMQoajCuqJM3tlfy+d7F5GhRPn0aB/VLX1sXTuP7Yd+o2NomG1vrWLN4ixUZYqU+Ow+gvHZaDxbVJsNwTbV/wF/KUZtuFw50wAAAABJRU5ErkJggg==';
+
+        // 敵の画像
+        const enemyImage = new Image();
+        enemyImage.src = 'data:image/png;base64,...'; // ここに敵の画像のBase64データを設定
+
+        // ブロック画像の配列
+        const blockImages = [];
+        // ブロック画像のBase64データを配列に追加
+        const blockImagesSrc = [
+            'data:image/png;base64,...', // block1.pngのBase64データ
+            'data:image/png;base64,...', // block2.pngのBase64データ
+            'data:image/png;base64,...', // block3.pngのBase64データ
+            'data:image/png;base64,...', // block4.pngのBase64データ
+            'data:image/png;base64,...'  // block5.pngのBase64データ
+        ];
+
+        blockImagesSrc.forEach(src => {
+            const img = new Image();
+            img.src = src;
+            blockImages.push(img);
+        });
+
+        let gameState = {
+            scene: 'title',
+            player: {
+                x: 50,
+                y: 300,
+                width: 45,
+                height: 45,
+                speed: 5,
+                runSpeed: 8,
+                jumpForce: 15,
+                velY: 0,
+                isJumping: false,
+                isAttacking: false,
+                hp: 9,
+                continues: 9,
+                isInvulnerable: false,
+                direction: 1
+            },
+            attackEffect: null,
+            enemies: [],
+            blocks: [],
+            score: 0
+        };
+
+        // キー入力状態
+        const keys = {
+            l: false,
+            k: false,
+            t: false,
+            h: false,
+            o: false
+        };
+
+        // キー入力ハンドラー
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (gameState.scene === 'title') {
+                    startGame();
+                    return;
+                }
+                if (gameState.scene === 'gameover' && gameState.player.continues > 0) {
+                    continueGame();
+                    return;
+                }
+            }
+
+            if (gameState.scene !== 'game') return;
+
+            switch(e.key.toLowerCase()) {
+                case 'l': 
+                    keys.l = true;
+                    gameState.player.direction = 1;
+                    break;
+                case 'k': keys.k = true; break;
+                case 'o': 
+                    keys.o = true;
+                    gameState.player.direction = -1;
+                    break;
+                case 't': 
+                    if (!gameState.player.isJumping) {
+                        gameState.player.velY = -gameState.player.jumpForce;
+                        gameState.player.isJumping = true;
+                    }
+                    break;
+                case 'h': 
+                    if (!gameState.player.isAttacking) {
+                        gameState.player.isAttacking = true;
+                        createAttackEffect();
+                        setTimeout(() => {
+                            gameState.player.isAttacking = false;
+                            gameState.attackEffect = null;
+                        }, 200);
+                    }
+                    break;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            switch(e.key.toLowerCase()) {
+                case 'l': keys.l = false; break;
+                case 'k': keys.k = false; break;
+                case 'o': keys.o = false; break;
+            }
+        });
+
+        function getRandomBlockImage() {
+            return blockImages[Math.floor(Math.random() * blockImages.length)];
+        }
+
+        function createAttackEffect() {
+            const direction = gameState.player.direction;
+            gameState.attackEffect = {
+                x: gameState.player.x + (direction > 0 ? gameState.player.width : -40),
+                y: gameState.player.y + 10,
+                width: 40,
+                height: 20,
+                direction: direction
+            };
+        }
+
+        function startGame() {
+            gameState.scene = 'game';
+            gameState.player = {
+                x: 50,
+                y: 300,
+                width: 45,
+                height: 45,
+                speed: 5,
+                runSpeed: 8,
+                jumpForce: 15,
+                velY: 0,
+                isJumping: false,
+                isAttacking: false,
+                hp: 9,
+                continues: 9,
+                isInvulnerable: false,
+                direction: 1
+            };
+            gameState.enemies = [];
+            gameState.blocks = [];
+            gameState.score = 0;
+            updateUI();
+        }
+
+        function continueGame() {
+            gameState.scene = 'game';
+            gameState.player.hp = 9;
+            gameState.player.continues--;
+            gameState.enemies = [];
+            gameState.blocks = [];
+            gameState.attackEffect = null;
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('hp').textContent = gameState.player.hp;
+            document.getElementById('continues').textContent = gameState.player.continues;
+            document.getElementById('score').textContent = gameState.score;
+        }
+
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function handleDamage() {
+            gameState.player.hp--;
+            updateUI();
+            
+            if (gameState.player.hp <= 0) {
+                gameState.scene = 'gameover';
+            } else {
+                gameState.player.isInvulnerable = true;
+                setTimeout(() => {
+                    gameState.player.isInvulnerable = false;
+                }, 1000);
+            }
+        }
+
+        function update() {
+            if (gameState.scene
